@@ -1,0 +1,7 @@
+Spot the difference: an unofficial demo built from the public Rattle repository.
+
+The renders in assets/ (other than og.jpg) are from https://github.com/anthropics/rattle,
+rattle/examples/ray_tracer, Copyright 2026 Anthropic PBC, licensed under the Apache License 2.0
+(see LICENSE). They are unmodified. Render times and shape counts are from that example's README.
+
+This project is not affiliated with or endorsed by Anthropic.
