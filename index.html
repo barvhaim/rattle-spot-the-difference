@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spot the difference</title>
-<meta name="description" content="Compare images from a mathematically proven renderer and an unproven one, pixel by pixel.">
+<title>Why prove code correct?</title>
+<meta name="description" content="Two hands-on demos: find the bug that tests miss, then compare a mathematically proven renderer with an unproven one.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="One renderer is mathematically proven. Can you spot the difference?">
-<meta property="og:description" content="Drag, zoom and compare renders from a proven renderer (Rattle) and an unproven one (Intel Embree), pixel by pixel.">
+<meta property="og:title" content="Tests check some cases. A proof checks all of them.">
+<meta property="og:description" content="Two hands-on demos: find the bug that tests miss, then compare a mathematically proven renderer with an unproven one.">
 <meta property="og:url" content="https://barvhaim.github.io/rattle-spot-the-difference/">
 <meta property="og:image" content="https://barvhaim.github.io/rattle-spot-the-difference/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
     --bg: #111214; --surface: #18191d; --surface-2: #202127; --rule: #2c2d33;
     --ink: #efefef; --ink-2: #a6a7ad; --ink-3: #7d7e85;
     --accent: #9887ef; --accent-soft: rgba(152,135,239,.14); --accent-line: rgba(152,135,239,.55);
-    --good: #53c556; --bad: #eb6263;
+    --good: #53c556; --bad: #eb6263; --bad-soft: rgba(235,98,99,.14);
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   }
@@ -29,7 +29,7 @@
       --bg: #f6f6f7; --surface: #ffffff; --surface-2: #efeff2; --rule: #e0e0e5;
       --ink: #191919; --ink-2: #55565c; --ink-3: #74757b;
       --accent: #6a4ce2; --accent-soft: rgba(106,76,226,.09); --accent-line: rgba(106,76,226,.45);
-      --good: #006c10; --bad: #c23a3b;
+      --good: #006c10; --bad: #c23a3b; --bad-soft: rgba(194,58,59,.10);
     }
   }
   :root[data-theme="light"] {
@@ -37,7 +37,7 @@
     --bg: #f6f6f7; --surface: #ffffff; --surface-2: #efeff2; --rule: #e0e0e5;
     --ink: #191919; --ink-2: #55565c; --ink-3: #74757b;
     --accent: #6a4ce2; --accent-soft: rgba(106,76,226,.09); --accent-line: rgba(106,76,226,.45);
-    --good: #006c10; --bad: #c23a3b;
+    --good: #006c10; --bad: #c23a3b; --bad-soft: rgba(194,58,59,.10);
   }
 
   * { box-sizing: border-box; }
@@ -46,35 +46,97 @@
   main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 64px; }
   a { color: var(--accent); }
   .kicker { font: 650 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-  h1 { font: 740 clamp(32px, 5.2vw, 52px)/1.06 var(--sans); letter-spacing: -0.03em; margin: 14px 0 0; text-wrap: balance; }
-  h2 { font: 720 clamp(24px, 3.4vw, 32px)/1.12 var(--sans); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
-  .lede { font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); max-width: 760px; margin: 18px 0 0; text-wrap: pretty; }
+  h1 { font: 740 clamp(34px, 5.6vw, 56px)/1.04 var(--sans); letter-spacing: -0.03em; margin: 14px 0 0; text-wrap: balance; }
+  h2 { font: 720 clamp(26px, 3.6vw, 36px)/1.1 var(--sans); letter-spacing: -0.02em; margin: 10px 0 0; text-wrap: balance; }
+  h3 { font: 700 19px/1.25 var(--sans); margin: 0; }
+  .lede { font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); max-width: 780px; margin: 16px 0 0; text-wrap: pretty; }
   .lede b, p b { color: var(--ink); font-weight: 600; }
-  section { margin-top: 56px; }
+  section { margin-top: 72px; }
   .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; }
   button { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .fine { margin-top: 12px; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; max-width: 860px; }
+  .btn { border: 1px solid var(--rule); background: var(--surface-2); padding: 10px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn.primary { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .jump a { text-decoration: none; color: var(--ink); border: 1px solid var(--rule); background: var(--surface); padding: 10px 14px; border-radius: 12px; font-weight: 600; }
+  .jump a span { color: var(--accent); margin-right: 8px; }
 
-  /* Scene picker */
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 32px; }
+  /* ---------- Find the bug ---------- */
+  .bug { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-top: 24px; }
+  .bug > .card { padding: 22px; min-width: 0; }
+  .code { font: 400 14.5px/1.6 var(--mono); background: var(--surface-2); border-radius: 12px; padding: 14px 16px; white-space: pre; overflow-x: auto; color: var(--ink); }
+  .code .c { color: var(--ink-3); }
+  .code .k { color: var(--accent); }
+  .code .p { color: #f0b45a; font-weight: 600; }
+  .code .promise-line { display: none; }
+  .promised .code .promise-line { display: inline; }
+  .label { font: 600 13px/1 var(--sans); color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 10px; }
+  .steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 14px; }
+  .stepper span { font-size: 15px; color: var(--ink-2); }
+  .stepper b { font: 700 20px/1 var(--sans); min-width: 26px; text-align: center; color: var(--ink); }
+  .stepper button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 18px; }
+  .stepper .ctl { display: flex; align-items: center; gap: 6px; }
+  .mem { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; min-height: 58px; align-items: stretch; margin-top: 4px; }
+  .slot { flex: 0 0 auto; width: 38px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface-2); display: grid; place-items: center;
+    font: 600 14px/1 var(--mono); color: var(--ink-2); position: relative; padding: 10px 0; }
+  .slot.win { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+  .slot.out { border: 1px dashed var(--bad); background: var(--bad-soft); color: var(--bad); }
+  .memcap { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); margin-top: 6px; }
+  .outcome { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-weight: 600; background: var(--surface-2); min-height: 48px; }
+  .outcome.ok { color: var(--good); } .outcome.no { color: var(--bad); background: var(--bad-soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+  .gridwrap { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-top: 4px; }
+  .yaxis { font-size: 13px; color: var(--ink-3); text-align: center; line-height: 1.2; }
+  .xaxis { grid-column: 2; font-size: 13px; color: var(--ink-3); text-align: center; }
+  .cells { display: grid; grid-template-columns: 22px repeat(11, 1fr); gap: 4px; max-width: 400px; }
+  .cells .h { font: 500 11px/1 var(--mono); color: var(--ink-3); display: grid; place-items: center; aspect-ratio: 1; }
+  .cell { aspect-ratio: 1; border-radius: 6px; border: 1.5px solid #3a3b42; display: grid; place-items: center; font: 700 11px/1 var(--sans); color: #fff; }
+  .cell.t-ok { background: var(--ink-2); border-color: var(--ink-2); }
+  .cell.t-no { background: var(--bad); border-color: var(--bad); }
+  .cell.c-ok { background: var(--accent); border-color: var(--accent); }
+  .cell.c-no { background: var(--bad); border-color: var(--bad); }
+  .cell.t-no::after, .cell.c-no::after { content: "×"; }
+  .cell.ruled { background: repeating-linear-gradient(45deg, transparent 0 3px, #55565d 3px 4.5px); border-color: #46474e; }
+  .cell.ruled::after { content: none; }
+  .cell.cur { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+  .keys { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  .keys i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid #3a3b42; }
+  .keys .k-t { background: var(--ink-2); border-color: var(--ink-2); }
+  .keys .k-ok { background: var(--accent); border-color: var(--accent); }
+  .keys .k-no { background: var(--bad); border-color: var(--bad); }
+  .keys .k-ruled { background: repeating-linear-gradient(45deg, transparent 0 2px, #55565d 2px 3.5px); border-color: #46474e; }
+  .verdict { margin-top: 16px; padding: 16px; border-radius: 14px; background: var(--surface-2); font-size: 16px; line-height: 1.5; color: var(--ink-2); min-height: 96px; }
+  .verdict b { color: var(--ink); }
+  .verdict.alarm { background: var(--bad-soft); }
+  .verdict.alarm b.hd { color: var(--bad); }
+  .verdict.proved { background: var(--accent-soft); }
+  .verdict.proved b.hd { color: var(--accent); }
+
+  /* ---------- Why with AI ---------- */
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+  .three .card { padding: 22px; }
+  .three .n { font: 750 15px/1 var(--sans); color: var(--accent); margin-bottom: 12px; }
+  .three p { margin: 8px 0 0; color: var(--ink-2); font-size: 16px; }
+
+  /* ---------- Spot the difference ---------- */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
   .tab { border: 1px solid var(--rule); background: var(--surface); border-radius: 12px; padding: 10px 14px; cursor: pointer; text-align: left; line-height: 1.2; }
   .tab small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
   .tab[aria-selected="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
   .tab[aria-selected="true"] span { color: var(--accent); font-weight: 650; }
-
-  /* Toolbar */
   .toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 16px; }
   .seg { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; }
   .seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 9px; cursor: pointer; color: var(--ink-2); font-weight: 550; }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
-  .amp { display: none; }
-  .amp.on { display: inline-flex; }
-
-  /* Viewer */
+  .amp { display: none; } .amp.on { display: inline-flex; }
   .viewer { position: relative; margin-top: 14px; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000;
     touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; box-shadow: 0 0 0 1px var(--rule); }
-  .viewer.zoomed { cursor: grab; }
-  .viewer.panning { cursor: grabbing; }
+  .viewer.zoomed { cursor: grab; } .viewer.panning { cursor: grabbing; }
   .layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
   .layer img, .layer canvas { display: block; width: 100%; height: 100%; }
   .viewer.diff .compare { display: none; }
@@ -82,12 +144,11 @@
   .divider { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 14px rgba(0,0,0,.6); pointer-events: none; }
   .handle { position: absolute; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #fff; color: #111;
     display: grid; place-items: center; font: 700 18px/1 var(--sans); box-shadow: 0 3px 14px rgba(0,0,0,.45); cursor: ew-resize; border: 0; }
-  .viewer.diff .divider, .viewer.diff .handle { display: none; }
   .tag { position: absolute; top: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(10,10,12,.74); color: #fff; font: 650 14px/1.2 var(--sans); pointer-events: none; }
   .tag small { display: block; font-weight: 450; color: #c9c9cf; font-size: 12px; }
   .tag.l { left: 12px; } .tag.r { right: 12px; text-align: right; }
   .tag.l::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: #9887ef; margin-right: 7px; }
-  .viewer.diff .tag { display: none; }
+  .viewer.diff .tag, .viewer.diff .divider, .viewer.diff .handle { display: none; }
   .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; background: rgba(10,10,12,.74); border-radius: 12px; padding: 4px; }
   .zoom button { border: 0; background: transparent; color: #ddd; padding: 6px 10px; border-radius: 8px; cursor: pointer; font: 600 14px/1 var(--sans); }
   .zoom button[aria-pressed="true"] { background: #fff; color: #111; }
@@ -96,130 +157,330 @@
   .viewer.diff .legend { display: flex; }
   .legend i { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #111214, #9887ef 55%, #ffffff); }
   .hint { margin: 10px 0 0; color: var(--ink-3); font-size: 14px; }
-
-  /* Stats */
+  .key-line { margin-top: 22px; padding: 18px 20px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 14px 14px 0; font-size: 18px; }
+  .key-line b { color: var(--accent); }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
   .stat { padding: 18px 18px 16px; }
   .stat .v { font: 720 30px/1.05 var(--sans); letter-spacing: -0.02em; }
   .stat .v small { font-size: 17px; color: var(--ink-3); font-weight: 600; }
   .stat .l { margin-top: 8px; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
-  .fine { margin-top: 12px; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; max-width: 860px; }
+  .found { margin-top: 18px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+  .found .big { font: 760 40px/1 var(--sans); color: var(--accent); letter-spacing: -0.02em; }
+  .found p { margin: 6px 0 0; color: var(--ink-2); }
 
   /* Game */
   .game { margin-top: 20px; padding: 22px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .crop { aspect-ratio: 1; border-radius: 14px; background-color: #000; background-repeat: no-repeat; border: 3px solid transparent;
-    cursor: pointer; position: relative; padding: 0; overflow: hidden; }
+  .crop { aspect-ratio: 1; border-radius: 14px; background-color: #000; background-repeat: no-repeat; border: 3px solid transparent; cursor: pointer; position: relative; padding: 0; overflow: hidden; }
   .crop:hover { border-color: var(--accent-line); }
   .crop .badge { position: absolute; left: 10px; top: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(10,10,12,.78); color: #fff; font: 650 14px/1 var(--sans); }
-  .crop .verdict { position: absolute; inset: auto 10px 10px 10px; padding: 8px 10px; border-radius: 10px; background: rgba(10,10,12,.82); color: #fff;
-    font: 600 14px/1.25 var(--sans); text-align: left; display: none; }
-  .revealed .crop { cursor: default; }
-  .revealed .crop .verdict { display: block; }
-  .crop.picked { border-color: #fff; }
+  .crop .vd { position: absolute; inset: auto 10px 10px 10px; padding: 8px 10px; border-radius: 10px; background: rgba(10,10,12,.82); color: #fff; font: 600 14px/1.25 var(--sans); text-align: left; display: none; }
+  .revealed .crop { cursor: default; } .revealed .crop .vd { display: block; } .crop.picked { border-color: #fff; }
   .gamebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
   .gamebar .q { font: 650 18px/1.3 var(--sans); }
-  .result { font: 600 16px/1.4 var(--sans); }
-  .result.ok { color: var(--good); } .result.no { color: var(--bad); }
+  .result { font: 600 16px/1.4 var(--sans); } .result.ok { color: var(--good); } .result.no { color: var(--bad); }
   .score { color: var(--ink-2); font-size: 15px; }
-  .btn { border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); padding: 10px 16px; border-radius: 12px; cursor: pointer; font-weight: 650; }
   .btn[hidden] { display: none; }
 
-  /* Explainer */
-  .explain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
-  .explain .card { padding: 20px; }
-  .explain h3 { margin: 0 0 8px; font: 700 18px/1.25 var(--sans); }
-  .explain p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+  details { margin-top: 18px; }
+  details summary { cursor: pointer; font-weight: 650; color: var(--ink); }
+  details ul { color: var(--ink-2); padding-left: 20px; }
   footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 14px; }
 
-  @media (max-width: 760px) {
+  @media (max-width: 820px) {
     main { padding: 32px 16px 48px; }
+    .bug { grid-template-columns: 1fr; }
+    .three { grid-template-columns: 1fr; }
     .stats { grid-template-columns: 1fr 1fr; }
-    .explain { grid-template-columns: 1fr; }
+    .bug > .card { padding: 16px; }
+    .code { font-size: 12.5px; }
+    .slot { width: 30px; font-size: 12px; }
+    .stepper { padding: 6px 6px 6px 10px; } .stepper button { width: 32px; height: 32px; } .stepper span { font-size: 14px; }
     .tab { padding: 8px 11px; }
     .seg button { padding: 8px 10px; font-size: 15px; }
     .tag { font-size: 12px; } .tag small { font-size: 11px; }
     .handle { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
     .game { padding: 14px; }
+    .found { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
 <main>
   <div class="kicker">Interactive · unofficial demo</div>
-  <h1>One renderer is mathematically proven. Can you spot the difference?</h1>
-  <p class="lede">Each scene was rendered twice. <b>Rattle</b>'s renderer comes with a proof, checked by a computer, that it follows the physics of light. <b>Intel's Embree</b> is a widely used ray-tracing library with no proof. Drag the slider, zoom in, or switch to <b>Differences</b> to see every pixel that changed.</p>
+  <h1>Tests check some cases. A proof checks all of them.</h1>
+  <p class="lede"><b>Rattle</b> is early research from Anthropic: a programming language where code comes with a <b>mathematical proof</b>, and a computer checks the proof before the program can run. Two hands-on demos show what that buys you.</p>
+  <nav class="jump"><a href="#bug"><span>1</span>Find the bug tests miss</a><a href="#spot"><span>2</span>Does a proof cost quality or speed?</a></nav>
 
-  <div class="tabs" role="tablist" aria-label="Scene" id="tabs"></div>
+  <!-- ===================== 1. Find the bug ===================== -->
+  <section id="bug">
+    <div class="kicker">Demo 1</div>
+    <h2>Find the bug that tests miss.</h2>
+    <p class="lede">This small function averages the last <b>n</b> readings in a list. Try it with a few inputs, the way a developer would test it. Then ask the checker.</p>
 
-  <div class="toolbar">
-    <div class="seg" role="group" aria-label="View">
-      <button type="button" id="modeCompare" aria-pressed="true">Compare</button>
-      <button type="button" id="modeDiff" aria-pressed="false">Differences</button>
+    <div class="bug" id="bugRoot">
+      <div class="card">
+<div class="code"><span class="c">// Average of the last n readings.</span>
+<span class="k">function</span> averageOfLast(readings, n)
+<span class="promise-line">  <span class="p">promise: 1 ≤ n ≤ length(readings)</span>
+</span>  sum = 0
+  <span class="k">for</span> i <span class="k">from</span> length(readings) − n <span class="k">to</span> length(readings) − 1
+    sum = sum + readings[i]
+  <span class="k">return</span> sum ÷ n</div>
+
+        <div class="label">Your test</div>
+        <div class="steppers">
+          <div class="stepper"><span>List length</span><div class="ctl"><button type="button" data-k="len" data-d="-1" aria-label="Shorter list">−</button><b id="vLen">5</b><button type="button" data-k="len" data-d="1" aria-label="Longer list">+</button></div></div>
+          <div class="stepper"><span>n</span><div class="ctl"><button type="button" data-k="n" data-d="-1" aria-label="Smaller n">−</button><b id="vN">2</b><button type="button" data-k="n" data-d="1" aria-label="Larger n">+</button></div></div>
+        </div>
+        <div class="mem" id="mem" aria-hidden="true"></div>
+        <div class="memcap"><span id="memL"></span><span>the list</span></div>
+        <div class="outcome" id="outcome" aria-live="polite"></div>
+        <div class="actions">
+          <button type="button" class="btn" id="runTest">Run this test</button>
+          <button type="button" class="btn" id="typical">Try 3 typical tests</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label" style="margin-top:0">Every input, for lists up to 10 readings</div>
+        <div class="gridwrap">
+          <div class="yaxis">n<br>↓</div>
+          <div class="cells" id="cells" role="img" aria-label="Grid of all combinations of list length and n"></div>
+          <div class="xaxis">list length →</div>
+        </div>
+        <div class="keys">
+          <span><i></i>not tried</span><span><i class="k-t"></i>your test passed</span><span><i class="k-ok"></i>checker: works</span>
+          <span><i class="k-no"></i>breaks</span><span><i class="k-ruled"></i>ruled out by the promise</span>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="askChecker">Ask the checker</button>
+          <button type="button" class="btn" id="addPromise" disabled>Add the promise</button>
+          <button type="button" class="btn" id="resetBug">Reset</button>
+        </div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+      </div>
     </div>
-    <div class="seg amp" id="ampWrap" role="group" aria-label="Sensitivity">
-      <button type="button" data-s="0" aria-pressed="true">Big differences</button>
-      <button type="button" data-s="1" aria-pressed="false">Small too</button>
-      <button type="button" data-s="2" aria-pressed="false">Everything</button>
-    </div>
-  </div>
+    <p class="fine">A toy to show the idea. This checker simply tries all 121 combinations on the grid. Rattle's checker <b>proves</b> the promise for every possible input, including lists with billions of readings that nobody could ever try, and it checks every piece of code that calls the function too.</p>
+  </section>
 
-  <div class="viewer" id="viewer">
-    <div class="layer compare" id="baseLayer"><img id="imgEmbree" alt="Rendered with Intel Embree (not proven)" draggable="false"></div>
-    <div class="layer compare" id="topLayer"><img id="imgRattle" alt="Rendered with Rattle (proven)" draggable="false"></div>
-    <div class="layer" id="diffLayer"><canvas id="diffCanvas" width="1280" height="720" aria-label="Amplified per-pixel differences"></canvas></div>
-    <div class="divider compare" id="divider"></div>
-    <button class="handle compare" id="handle" type="button" role="slider" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">‹›</button>
-    <div class="tag l">Proven<small>Rattle</small></div>
-    <div class="tag r">Not proven<small>Intel Embree</small></div>
-    <div class="legend"><span>barely</span><i></i><span>very different</span></div>
-    <div class="zoom" role="group" aria-label="Zoom">
-      <button type="button" data-z="1" aria-pressed="true">1×</button>
-      <button type="button" data-z="2" aria-pressed="false">2×</button>
-      <button type="button" data-z="4" aria-pressed="false">4×</button>
-    </div>
-  </div>
-  <p class="hint" id="hint">Drag across the image to move the divider. Zoom in, then drag to look around.</p>
-
-  <div class="stats" id="stats">
-    <div class="card stat"><div class="v" id="sMean">–</div><div class="l">average difference per color channel, out of 255</div></div>
-    <div class="card stat"><div class="v" id="sOver">–</div><div class="l">of pixels differ by more than 8 levels</div></div>
-    <div class="card stat"><div class="v" id="sTime">–</div><div class="l" id="sTimeL">Rattle's render time vs. Embree</div></div>
-    <div class="card stat"><div class="v" id="sShapes">–</div><div class="l">shapes in the scene</div></div>
-  </div>
-  <p class="fine">Your browser measures the first two figures live, from the JPEG images published in the Rattle repository. JPEG compression adds its own noise, so they come out higher than the authors' figures for the original renders (0.001 to 1.9 levels). Small differences are expected: the two programs do their arithmetic differently, and the proof allows a tiny, stated margin of error. The render times are the authors' preliminary benchmark.</p>
-
+  <!-- ===================== Why with AI ===================== -->
   <section>
-    <div class="kicker">Mini game</div>
-    <h2 style="margin-top:10px">Which one is proven?</h2>
-    <p class="lede" style="font-size:17px">A random close-up from a random scene, rendered both ways. Pick the one you think came from the proven renderer.</p>
+    <div class="kicker">Why it matters now</div>
+    <h2>AI writes code faster than anyone can review it.</h2>
+    <div class="three">
+      <div class="card"><div class="n">01</div><h3>Reviews don't scale</h3><p>People can't read every line an AI writes, and tests only cover the cases someone thought of.</p></div>
+      <div class="card"><div class="n">02</div><h3>A checker never gets tired</h3><p>It checks every case, every time. A proof with a single wrong step is rejected.</p></div>
+      <div class="card"><div class="n">03</div><h3>Trust the checker, not the AI</h3><p>Let AI write the code <i>and</i> the proof. Then you only have to trust the small program that checks it.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. Spot the difference ===================== -->
+  <section id="spot">
+    <div class="kicker">Demo 2 · a real program from the Rattle repository</div>
+    <h2>Does a proof cost quality or speed? Spot the difference.</h2>
+    <p class="lede">A 3D renderer written in Rattle, with a proof that it follows the physics of light, compared with <b>Intel's Embree</b>, a widely used renderer with no proof. Drag the slider, zoom in, or switch to <b>Differences</b>.</p>
+
+    <div class="tabs" role="tablist" aria-label="Scene" id="tabs"></div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" id="modeCompare" aria-pressed="true">Compare</button>
+        <button type="button" id="modeDiff" aria-pressed="false">Differences</button>
+      </div>
+      <div class="seg amp" id="ampWrap" role="group" aria-label="Sensitivity">
+        <button type="button" data-s="0" aria-pressed="true">Big differences</button>
+        <button type="button" data-s="1" aria-pressed="false">Small too</button>
+        <button type="button" data-s="2" aria-pressed="false">Everything</button>
+      </div>
+    </div>
+    <div class="viewer" id="viewer">
+      <div class="layer compare" id="baseLayer"><img id="imgEmbree" alt="Rendered with Intel Embree (not proven)" draggable="false"></div>
+      <div class="layer compare" id="topLayer"><img id="imgRattle" alt="Rendered with Rattle (proven)" draggable="false"></div>
+      <div class="layer" id="diffLayer"><canvas id="diffCanvas" width="1280" height="720" aria-label="Map of per-pixel differences"></canvas></div>
+      <div class="divider compare" id="divider"></div>
+      <button class="handle compare" id="handle" type="button" role="slider" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">‹›</button>
+      <div class="tag l">Proven<small>Rattle</small></div>
+      <div class="tag r">Not proven<small>Intel Embree</small></div>
+      <div class="legend"><span>barely</span><i></i><span>very different</span></div>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" data-z="1" aria-pressed="true">1×</button>
+        <button type="button" data-z="2" aria-pressed="false">2×</button>
+        <button type="button" data-z="4" aria-pressed="false">4×</button>
+      </div>
+    </div>
+    <p class="hint" id="hint">Drag across the image to move the divider. Zoom in, then drag to look around.</p>
+
+    <div class="key-line">Both pictures look right. <b>Only one is guaranteed to be right for every possible scene,</b> with no crashes and no memory errors, and it's just as fast on big scenes.</div>
+
+    <div class="stats">
+      <div class="card stat"><div class="v" id="sMean">–</div><div class="l">average difference per color channel, out of 255</div></div>
+      <div class="card stat"><div class="v" id="sOver">–</div><div class="l">of pixels differ by more than 8 levels</div></div>
+      <div class="card stat"><div class="v" id="sTime">–</div><div class="l" id="sTimeL">Rattle's render time vs. Embree</div></div>
+      <div class="card stat"><div class="v" id="sShapes">–</div><div class="l">shapes in the scene</div></div>
+    </div>
+    <p class="fine">Your browser measures the first two figures live, from the JPEG images published in the Rattle repository. JPEG compression adds its own noise, so they come out higher than the authors' figures for the original renders (0.001 to 1.9 levels). Small differences are expected: the two programs do their arithmetic differently, and the proof allows a tiny, stated margin of error. The render times are the authors' preliminary benchmark.</p>
+
+    <div class="card found">
+      <div class="big">739</div>
+      <div><h3>Proving it even caught bugs nobody had seen</h3>
+        <p>To finish the proof, the authors had to state exactly what makes a scene physically sensible. Checking the demo scenes against that found <b>64</b> spots in Town where differently colored shapes overlapped, and <b>675</b> shapes in Hall that reflected all of the light in a color channel. Nobody had noticed them in the pictures. All are now fixed.</p></div>
+    </div>
+
     <div class="card game" id="game">
+      <div class="kicker">Mini game</div>
+      <h3 style="margin:10px 0 14px">Which close-up is from the proven renderer?</h3>
       <div class="pair">
-        <button type="button" class="crop" id="cropA"><span class="badge">A</span><span class="verdict"></span></button>
-        <button type="button" class="crop" id="cropB"><span class="badge">B</span><span class="verdict"></span></button>
+        <button type="button" class="crop" id="cropA"><span class="badge">A</span><span class="vd"></span></button>
+        <button type="button" class="crop" id="cropB"><span class="badge">B</span><span class="vd"></span></button>
       </div>
       <div class="gamebar">
-        <div><div class="q" id="gq">Which one is proven, A or B?</div><div class="result" id="gres" aria-live="polite"></div></div>
-        <div style="display:flex;align-items:center;gap:14px"><span class="score" id="gscore">Score: 0 / 0</span><button type="button" class="btn" id="gnext" hidden>Next close-up →</button></div>
+        <div><div class="q" id="gq">A or B?</div><div class="result" id="gres" aria-live="polite"></div></div>
+        <div style="display:flex;align-items:center;gap:14px"><span class="score" id="gscore">Score: 0 / 0</span><button type="button" class="btn primary" id="gnext" hidden>Next close-up →</button></div>
       </div>
     </div>
+
+    <details>
+      <summary>What exactly is proven about the renderer?</summary>
+      <ul>
+        <li>Every image it outputs is one that an idealized, physics-based renderer allows, within a margin of 0.00003 of the scene's size.</li>
+        <li>A second proof shows that the idealized renderer converges to the rendering equation, the standard physics model of light.</li>
+        <li>It always finishes and never crashes, and the proof covers its speed tricks: parallel math, multiple threads and hand-written assembly.</li>
+        <li>The guarantee holds down to the machine code that runs, as modelled by a formal model of x86 processors and Linux.</li>
+      </ul>
+      <p class="fine">Rattle is early research: not security audited, not ready for production, and a few parts are trusted rather than proven. The details are in the <a href="https://github.com/anthropics/rattle/tree/main/rattle/examples/ray_tracer">ray tracer's README</a>.</p>
+    </details>
   </section>
 
-  <section>
-    <div class="kicker">What's actually proven?</div>
-    <h2 style="margin-top:10px">Same picture, but only one comes with a guarantee.</h2>
-    <div class="explain">
-      <div class="card"><h3>It follows the physics</h3><p>A computer-checked proof shows that every image the renderer outputs is one that an idealized, physics-based renderer allows, within a margin of 0.00003 of the scene's size.</p></div>
-      <div class="card"><h3>The physics is right too</h3><p>A second proof shows that the idealized renderer converges to the rendering equation, the standard physics model of how light bounces around a scene.</p></div>
-      <div class="card"><h3>It's still fast</h3><p>The proven renderer uses the speed tricks of production renderers, like parallel math, multiple threads and hand-written assembly. Its proof covers all of them.</p></div>
-    </div>
-    <p class="fine">Rattle is early research from Anthropic: not security audited, and not ready for production. The proofs end at a formal model of x86 processors and Linux, and a few parts are trusted rather than proven. The details are in the <a href="https://github.com/anthropics/rattle/tree/main/rattle/examples/ray_tracer">ray tracer's README</a>.</p>
-  </section>
-
-  <footer>Unofficial demo built from the public Rattle repository, <a href="https://github.com/anthropics/rattle">github.com/anthropics/rattle</a>. Images © 2026 Anthropic PBC, Apache-2.0.</footer>
+  <footer>Unofficial demo built from the public Rattle repository, <a href="https://github.com/anthropics/rattle">github.com/anthropics/rattle</a>. Not affiliated with Anthropic. Renders © 2026 Anthropic PBC, Apache-2.0.</footer>
 </main>
 
 <script>
+const $ = (id) => document.getElementById(id);
+
+/* ======================= Demo 1: find the bug ======================= */
+const READINGS = [21, 19, 23, 22, 20, 24, 18, 22, 21, 23];
+const MAXV = 10;
+const bug = { len: 5, n: 2, tests: new Map(), checked: false, promised: false };
+const key = (len, n) => `${len},${n}`;
+
+function run(len, n) {
+  if (n > len) return { ok: false, why: 'out', msg: `Breaks: reads ${n - len} item${n - len > 1 ? 's' : ''} before the start of the list. In languages like C, that's how crashes and data leaks happen.` };
+  if (n === 0) return { ok: false, why: 'zero', msg: 'Breaks: divides by zero.' };
+  const xs = READINGS.slice(0, len).slice(len - n);
+  const avg = xs.reduce((a, b) => a + b, 0) / n;
+  return { ok: true, msg: `Works: returns ${Number.isInteger(avg) ? avg : avg.toFixed(2)}.` };
+}
+const allowed = (len, n) => n >= 1 && n <= len;
+
+function drawMem() {
+  const { len, n } = bug;
+  const outside = Math.max(0, n - len), total = Math.max(len, n);
+  let html = '';
+  for (let i = 0; i < outside; i++) html += `<div class="slot out">?</div>`;
+  for (let i = 0; i < len; i++) {
+    const inWin = i >= len - n;
+    html += `<div class="slot ${inWin ? 'win' : ''}">${READINGS[i]}</div>`;
+  }
+  if (total === 0) html = `<div class="slot" style="width:auto;padding:10px 12px">empty list</div>`;
+  $('mem').innerHTML = html;
+  $('memL').textContent = outside ? `${outside} outside the list` : n === 0 ? 'nothing selected' : `last ${n} highlighted`;
+  const r = run(len, n);
+  $('outcome').className = 'outcome';
+  $('outcome').textContent = `Length ${len}, n ${n}: press “Run this test” to try it.`;
+}
+
+function drawCells() {
+  let html = '<div class="h"></div>';
+  for (let len = 0; len <= MAXV; len++) html += `<div class="h">${len}</div>`;
+  for (let n = 0; n <= MAXV; n++) {
+    html += `<div class="h">${n}</div>`;
+    for (let len = 0; len <= MAXV; len++) {
+      const k = key(len, n), t = bug.tests.get(k), r = run(len, n);
+      let cls = '';
+      if (bug.promised && !allowed(len, n)) cls = 'ruled';
+      else if (bug.checked) cls = r.ok ? 'c-ok' : 'c-no';
+      else if (t) cls = t.ok ? 't-ok' : 't-no';
+      if (len === bug.len && n === bug.n) cls += ' cur';
+      html += `<div class="cell ${cls}" data-len="${len}" data-n="${n}" title="length ${len}, n ${n}"></div>`;
+    }
+  }
+  $('cells').innerHTML = html;
+}
+
+function verdict() {
+  const v = $('verdict'), tests = [...bug.tests.values()];
+  const fails = tests.filter((t) => !t.ok).length;
+  let bad = 0, total = 0;
+  for (let n = 0; n <= MAXV; n++) for (let len = 0; len <= MAXV; len++) { total++; if (!run(len, n).ok) bad++; }
+  if (bug.promised) {
+    v.className = 'verdict proved';
+    v.innerHTML = `<b class="hd">Proven: no allowed input can break it.</b> The promise rules out the ${bad} bad inputs, and the checker now holds every caller to it: code that might pass n = 0, or an n longer than the list, won't build. The bug can't reach users.`;
+  } else if (bug.checked) {
+    const caught = tests.filter((t) => !t.ok).length;
+    v.className = 'verdict alarm';
+    v.innerHTML = `<b class="hd">The checker found ${bad} inputs out of ${total} that break it.</b> Your ${tests.length} test${tests.length === 1 ? '' : 's'} caught ${caught}. Any n larger than the list reads memory outside it, and n = 0 divides by zero. Heartbleed (2014) and the 2024 CrowdStrike outage both came from reading memory outside a buffer. Now press <b>Add the promise</b>.`;
+  } else if (tests.length === 0) {
+    v.className = 'verdict';
+    v.innerHTML = 'Pick a list length and n, then press <b>Run this test</b>. Or press <b>Try 3 typical tests</b>.';
+  } else if (fails === 0) {
+    v.className = 'verdict';
+    v.innerHTML = `<b>All ${tests.length} of your tests pass.</b> Looks ready to ship, right? Press <b>Ask the checker</b>.`;
+  } else {
+    v.className = 'verdict alarm';
+    v.innerHTML = `<b class="hd">You found a bug!</b> Most people don't, because the bad inputs look unusual. How many more are there? Press <b>Ask the checker</b>.`;
+  }
+  $('addPromise').disabled = !bug.checked || bug.promised;
+  $('bugRoot').classList.toggle('promised', bug.promised);
+}
+
+function addTest(len, n) {
+  const r = run(len, n);
+  bug.tests.set(key(len, n), r);
+  const o = $('outcome');
+  o.className = `outcome ${r.ok ? 'ok' : 'no'}`;
+  o.textContent = `Length ${len}, n ${n}: ${r.msg}`;
+  if (bug.promised && !allowed(len, n)) {
+    o.className = 'outcome ok';
+    o.textContent = `Length ${len}, n ${n}: rejected before it runs. The checker won't build a call that breaks the promise.`;
+  }
+}
+
+function refresh() { $('vLen').textContent = bug.len; $('vN').textContent = bug.n; drawMem(); drawCells(); verdict(); }
+
+document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => {
+  const k = b.dataset.k;
+  bug[k] = Math.max(0, Math.min(MAXV, bug[k] + +b.dataset.d));
+  refresh();
+}));
+$('cells').addEventListener('click', (e) => {
+  const c = e.target.closest('.cell');
+  if (!c) return;
+  bug.len = +c.dataset.len; bug.n = +c.dataset.n;
+  refresh();
+});
+$('runTest').onclick = () => { addTest(bug.len, bug.n); drawCells(); verdict(); };
+$('typical').onclick = () => {
+  for (const [len, n] of [[5, 2], [10, 3], [4, 4]]) addTest(len, n);
+  bug.len = 4; bug.n = 4;
+  $('vLen').textContent = bug.len; $('vN').textContent = bug.n; drawMem();
+  $('outcome').className = 'outcome ok';
+  $('outcome').textContent = 'Lengths 5, 10 and 4 with n = 2, 3 and 4: all three work.';
+  drawCells(); verdict();
+};
+$('askChecker').onclick = () => {
+  bug.checked = true;
+  // Reveal the grid in a diagonal wave.
+  drawCells();
+  const cells = [...$('cells').querySelectorAll('.cell')];
+  cells.forEach((c) => { c.style.opacity = 0; });
+  cells.forEach((c) => setTimeout(() => { c.style.transition = 'opacity .18s'; c.style.opacity = 1; }, (+c.dataset.len + +c.dataset.n) * 35));
+  verdict();
+};
+$('addPromise').onclick = () => { bug.promised = true; refresh(); };
+$('resetBug').onclick = () => { Object.assign(bug, { len: 5, n: 2, checked: false, promised: false }); bug.tests.clear(); refresh(); };
+refresh();
+
+/* ======================= Demo 2: spot the difference ======================= */
 // Image sources. build.mjs replaces this with inline data URIs so the page is one file.
 const SRC = (scene, kind) => `assets/${scene}-${kind}.jpg`;
 
@@ -231,44 +492,29 @@ const SCENES = [
   { id: 'room', name: 'Room', shapes: '5.9M', time: 1.0 },
   { id: 'hall', name: 'Hall', shapes: '11.4M', time: 0.9 },
 ];
-// Sensitivity levels: pixels within `t` levels (of 255) count as the same; the rest are shown, brighter when further apart.
+// Pixels within `t` levels (of 255) count as the same; the rest are shown, brighter when further apart.
 const SENS = [
   { t: 8, k: 8, hint: 'Lit pixels differ by more than 8 levels out of 255. Everything dark is effectively identical.' },
   { t: 3, k: 12, hint: 'Lit pixels differ by more than 3 levels out of 255, which is far too little to see without help.' },
-  { t: 0, k: 24, hint: "Every difference, however tiny. The blocky pattern is mostly JPEG compression noise, not the renderers." },
+  { t: 0, k: 24, hint: 'Every difference, however tiny. The blocky pattern is mostly JPEG compression noise, not the renderers.' },
 ];
 const W0 = 1280, H0 = 720;
-
-const $ = (id) => document.getElementById(id);
 const viewer = $('viewer'), topLayer = $('topLayer'), baseLayer = $('baseLayer'), diffLayer = $('diffLayer');
-const imgR = $('imgRattle'), imgE = $('imgEmbree'), canvas = $('diffCanvas'), ctx = canvas.getContext('2d');
-
+const imgR = $('imgRattle'), imgE = $('imgEmbree'), ctx = $('diffCanvas').getContext('2d');
 const state = { scene: 'hall', mode: 'compare', split: 0.5, zoom: 1, ox: 0, oy: 0, sens: 0 };
-const pixels = new Map();   // scene id → { a, b } RGBA arrays
-const loaded = new Map();   // scene id → Promise of decoded images
+const pixels = new Map(), loaded = new Map();
 
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-
+const loadImage = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
 function sceneImages(id) {
   if (!loaded.has(id)) loaded.set(id, Promise.all([loadImage(SRC(id, 'fast')), loadImage(SRC(id, 'embree'))]));
   return loaded.get(id);
 }
-
 function readPixels(img) {
-  const c = document.createElement('canvas');
-  c.width = W0; c.height = H0;
+  const c = document.createElement('canvas'); c.width = W0; c.height = H0;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0, W0, H0);
   return g.getImageData(0, 0, W0, H0).data;
 }
-
 async function scenePixels(id) {
   if (pixels.has(id)) return pixels.get(id);
   const [r, e] = await sceneImages(id);
@@ -278,20 +524,15 @@ async function scenePixels(id) {
   return px;
 }
 
-// ---------- Scene picker ----------
 $('tabs').innerHTML = SCENES.map((s) =>
   `<button type="button" class="tab" role="tab" data-id="${s.id}" aria-selected="${s.id === state.scene}"><span>${s.name}</span><small>${s.shapes} shapes</small></button>`).join('');
-$('tabs').addEventListener('click', (ev) => {
-  const b = ev.target.closest('.tab');
-  if (b) selectScene(b.dataset.id);
-});
+$('tabs').addEventListener('click', (ev) => { const b = ev.target.closest('.tab'); if (b) selectScene(b.dataset.id); });
 
 async function selectScene(id) {
   state.scene = id;
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', t.dataset.id === id);
   const s = SCENES.find((x) => x.id === id);
-  imgR.src = SRC(id, 'fast');
-  imgE.src = SRC(id, 'embree');
+  imgR.src = SRC(id, 'fast'); imgE.src = SRC(id, 'embree');
   $('sShapes').textContent = s.shapes;
   $('sTime').innerHTML = `${s.time.toFixed(1)}<small>×</small>`;
   $('sTimeL').textContent = s.time < 1 ? "Embree's time: the proven renderer was faster here"
@@ -307,16 +548,12 @@ async function selectScene(id) {
     sum += dr + dg + db;
     if (Math.max(dr, dg, db) > 8) over++;
   }
-  const n = a.length / 4;
-  const mean = sum / (n * 3);
+  const n = a.length / 4, mean = sum / (n * 3), pct = (100 * over) / n;
   $('sMean').innerHTML = `${mean < 0.1 ? mean.toFixed(3) : mean.toFixed(2)}<small> / 255</small>`;
-  const pct = (100 * over) / n;
   $('sOver').textContent = `${pct < 0.1 ? pct.toFixed(2) : pct.toFixed(1)}%`;
   drawDiff();
 }
 
-// ---------- Differences ----------
-// One-hue ramp on a dark ground: no difference is near-black, larger differences are violet, then white.
 function rampColor(x) {
   const stops = [[0, [17, 18, 20]], [0.55, [152, 135, 239]], [1, [255, 255, 255]]];
   for (let i = 1; i < stops.length; i++) {
@@ -326,7 +563,6 @@ function rampColor(x) {
   return stops[stops.length - 1][1];
 }
 const RAMP = Array.from({ length: 256 }, (_, i) => rampColor(i / 255));
-
 function drawDiff() {
   const px = pixels.get(state.scene);
   if (!px || state.mode !== 'diff') return;
@@ -338,15 +574,13 @@ function drawDiff() {
   }
   ctx.putImageData(out, 0, 0);
 }
-
 function setMode(mode) {
   state.mode = mode;
   viewer.classList.toggle('diff', mode === 'diff');
   $('modeCompare').setAttribute('aria-pressed', mode === 'compare');
   $('modeDiff').setAttribute('aria-pressed', mode === 'diff');
   $('ampWrap').classList.toggle('on', mode === 'diff');
-  $('hint').textContent = mode === 'diff' ? SENS[state.sens].hint
-    : 'Drag across the image to move the divider. Zoom in, then drag to look around.';
+  $('hint').textContent = mode === 'diff' ? SENS[state.sens].hint : 'Drag across the image to move the divider. Zoom in, then drag to look around.';
   drawDiff();
 }
 $('modeCompare').onclick = () => setMode('compare');
@@ -358,37 +592,30 @@ for (const b of document.querySelectorAll('#ampWrap button')) b.addEventListener
   drawDiff();
 });
 
-// ---------- Compare viewer: split, zoom and pan ----------
 function layout() {
   const W = viewer.clientWidth, H = viewer.clientHeight, s = state.zoom;
   state.ox = Math.min(0, Math.max(W - W * s, state.ox));
   state.oy = Math.min(0, Math.max(H - H * s, state.oy));
   const tf = `translate(${state.ox}px, ${state.oy}px) scale(${s})`;
   for (const l of [topLayer, baseLayer, diffLayer]) l.style.transform = tf;
-  const d = state.split * W;
-  const local = (d - state.ox) / s;                 // divider position in the layer's own coordinates
+  const d = state.split * W, local = (d - state.ox) / s;
   topLayer.style.clipPath = `inset(0 ${Math.max(0, W - local)}px 0 0)`;
-  $('divider').style.left = `${d}px`;
-  $('handle').style.left = `${d}px`;
+  $('divider').style.left = `${d}px`; $('handle').style.left = `${d}px`;
   $('handle').setAttribute('aria-valuenow', Math.round(state.split * 100));
   viewer.classList.toggle('zoomed', s > 1);
 }
-
 function setZoom(z) {
   const W = viewer.clientWidth, H = viewer.clientHeight, s0 = state.zoom;
-  const cx = (W / 2 - state.ox) / s0, cy = (H / 2 - state.oy) / s0;  // keep the centre of the view fixed
-  state.zoom = z;
-  state.ox = W / 2 - cx * z; state.oy = H / 2 - cy * z;
+  const cx = (W / 2 - state.ox) / s0, cy = (H / 2 - state.oy) / s0;
+  state.zoom = z; state.ox = W / 2 - cx * z; state.oy = H / 2 - cy * z;
   for (const b of document.querySelectorAll('.zoom button')) b.setAttribute('aria-pressed', +b.dataset.z === z);
   layout();
 }
 for (const b of document.querySelectorAll('.zoom button')) b.addEventListener('click', (e) => { e.stopPropagation(); setZoom(+b.dataset.z); });
-
 let drag = null;
 viewer.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.zoom')) return;
-  const rect = viewer.getBoundingClientRect();
-  const onHandle = e.target === $('handle');
+  const rect = viewer.getBoundingClientRect(), onHandle = e.target === $('handle');
   const pan = state.mode === 'diff' || (state.zoom > 1 && !onHandle);
   drag = { pan, x: e.clientX, y: e.clientY, ox: state.ox, oy: state.oy, rect };
   viewer.setPointerCapture(e.pointerId);
@@ -402,8 +629,7 @@ viewer.addEventListener('pointermove', (e) => {
   layout();
 });
 const endDrag = () => { drag = null; viewer.classList.remove('panning'); };
-viewer.addEventListener('pointerup', endDrag);
-viewer.addEventListener('pointercancel', endDrag);
+viewer.addEventListener('pointerup', endDrag); viewer.addEventListener('pointercancel', endDrag);
 $('handle').addEventListener('keydown', (e) => {
   const step = e.shiftKey ? 0.1 : 0.02;
   if (e.key === 'ArrowLeft') state.split = Math.max(0, state.split - step);
@@ -413,43 +639,35 @@ $('handle').addEventListener('keydown', (e) => {
 });
 new ResizeObserver(() => { layout(); layoutGame(); }).observe(viewer);
 
-// ---------- Mini game ----------
-const game = { round: null, score: 0, played: 0 };
-const CROP = 300;  // close-up size in image pixels
-
+const game = { round: null, score: 0, played: 0 }, CROP = 300;
 function newRound() {
   const s = SCENES[Math.floor(Math.random() * SCENES.length)];
-  game.round = {
-    scene: s, rattleIsA: Math.random() < 0.5,
-    x: Math.floor(Math.random() * (W0 - CROP)), y: Math.floor(Math.random() * (H0 - CROP)),
-  };
+  game.round = { scene: s, rattleIsA: Math.random() < 0.5, x: Math.floor(Math.random() * (W0 - CROP)), y: Math.floor(Math.random() * (H0 - CROP)) };
   $('game').classList.remove('revealed');
-  for (const c of [$('cropA'), $('cropB')]) { c.classList.remove('picked'); c.querySelector('.verdict').textContent = ''; }
+  for (const c of [$('cropA'), $('cropB')]) { c.classList.remove('picked'); c.querySelector('.vd').textContent = ''; }
   $('gres').textContent = ''; $('gres').className = 'result';
-  $('gq').textContent = `Which one is proven, A or B? (${s.name})`;
+  $('gq').textContent = `A or B? (${s.name})`;
   $('gnext').hidden = true;
   layoutGame();
 }
-
 function layoutGame() {
   const r = game.round;
   if (!r) return;
   [['cropA', r.rattleIsA ? 'fast' : 'embree'], ['cropB', r.rattleIsA ? 'embree' : 'fast']].forEach(([id, kind]) => {
-    const el = $(id), b = el.clientWidth, k = b / CROP;
+    const el = $(id), k = el.clientWidth / CROP;
     el.style.backgroundImage = `url("${SRC(r.scene.id, kind)}")`;
     el.style.backgroundSize = `${W0 * k}px ${H0 * k}px`;
     el.style.backgroundPosition = `${-r.x * k}px ${-r.y * k}px`;
   });
 }
-
 function pick(isA) {
   if ($('game').classList.contains('revealed')) return;
   const r = game.round, right = isA === r.rattleIsA;
   game.played++; if (right) game.score++;
   $('game').classList.add('revealed');
   (isA ? $('cropA') : $('cropB')).classList.add('picked');
-  $('cropA').querySelector('.verdict').textContent = r.rattleIsA ? 'Proven · Rattle' : 'Not proven · Intel Embree';
-  $('cropB').querySelector('.verdict').textContent = r.rattleIsA ? 'Not proven · Intel Embree' : 'Proven · Rattle';
+  $('cropA').querySelector('.vd').textContent = r.rattleIsA ? 'Proven · Rattle' : 'Not proven · Intel Embree';
+  $('cropB').querySelector('.vd').textContent = r.rattleIsA ? 'Not proven · Intel Embree' : 'Proven · Rattle';
   $('gres').className = `result ${right ? 'ok' : 'no'}`;
   $('gres').textContent = right ? 'Correct! Lucky guess, or sharp eyes?' : 'Not this time. They really are that close.';
   $('gscore').textContent = `Score: ${game.score} / ${game.played}` + (game.played >= 5 ? ' · close to a coin flip, which is the point' : '');

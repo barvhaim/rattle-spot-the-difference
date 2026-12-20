@@ -1,9 +1,10 @@
 # Spot the difference
 
-An interactive page comparing images from two ray tracers: **Rattle**'s, which comes with a computer-checked proof that it follows the physics of light, and **Intel Embree**, a widely used library with no proof.
+Two hands-on demos of why mathematically proven code matters: find the bug that tests miss, then compare a proven renderer (**Rattle**) with an unproven one (**Intel Embree**).
 
 Live: https://barvhaim.github.io/rattle-spot-the-difference/
 
+- **Find the bug:** test a small function, then let a checker try every input and add a promise that rules the bad ones out.
 - **Compare:** drag the divider, zoom to 2× or 4× and pan.
 - **Differences:** a per-pixel map of where the two renders disagree, computed in your browser.
 - **Mini game:** guess which close-up came from the proven renderer.
