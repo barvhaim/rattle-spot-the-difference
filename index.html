@@ -93,6 +93,11 @@
   /* ---------- Find the bug ---------- */
   .bug { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-top: 24px; }
   .bug > .card { padding: 22px; min-width: 0; }
+  .app { background: var(--surface-2); border-radius: 14px; padding: 18px; }
+  .app-q { font: 600 20px/1.35 var(--sans); }
+  .app-q b { color: var(--accent); }
+  .rule { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(240,180,90,.10); border: 1px solid rgba(240,180,90,.35); font-size: 15px; font-weight: 600; }
+  .promised .rule { display: block; }
   .code { font: 400 14.5px/1.6 var(--mono); background: var(--surface-2); border-radius: 12px; padding: 14px 16px; white-space: pre; overflow-x: auto; color: var(--ink); }
   .code .c { color: var(--ink-3); }
   .code .k { color: var(--accent); }
@@ -117,7 +122,7 @@
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
   .gridwrap { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-top: 4px; }
-  .yaxis { font-size: 13px; color: var(--ink-3); text-align: center; line-height: 1.2; }
+  .yaxis { font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.25; }
   .xaxis { grid-column: 2; font-size: 13px; color: var(--ink-3); text-align: center; }
   .cells { display: grid; grid-template-columns: 22px repeat(11, 1fr); gap: 4px; max-width: 400px; }
   .cells .h { font: 500 11px/1 var(--mono); color: var(--ink-3); display: grid; place-items: center; aspect-ratio: 1; }
@@ -222,6 +227,12 @@
     .code { font-size: 12.5px; }
     .slot { width: 30px; font-size: 12px; }
     .stepper { padding: 6px 6px 6px 10px; } .stepper button { width: 32px; height: 32px; } .stepper span { font-size: 14px; }
+    .steppers { grid-template-columns: 1fr; }
+    .gridwrap { grid-template-columns: minmax(0, 1fr); }
+    .gridwrap > * { min-width: 0; }
+    .yaxis { text-align: left; } .yaxis br { display: none; }
+    .xaxis { grid-column: 1; }
+    .cells { gap: 3px; }
     .tab { padding: 8px 11px; }
     .seg button { padding: 8px 10px; font-size: 15px; }
     .tag { font-size: 12px; } .tag small { font-size: 11px; }
@@ -236,7 +247,7 @@
   <div class="kicker">Interactive · unofficial demo</div>
   <h1>Tests check some cases. A proof checks all of them.</h1>
   <p class="lede"><b>Rattle</b> is early research from Anthropic: a programming language where code comes with a <b>mathematical proof</b>, and a computer checks the proof before the program can run. Two hands-on demos show what that buys you.</p>
-  <nav class="jump"><a href="#bug"><span>1</span>Find the bug tests miss</a><a href="#spot"><span>2</span>Does a proof cost quality or speed?</a></nav>
+  <nav class="jump"><a href="#bug"><span>1</span>Find the hidden bug</a><a href="#spot"><span>2</span>Does a proof cost quality or speed?</a></nav>
 
   <!-- ===================== What's a proof ===================== -->
   <section id="what" style="margin-top:56px">
@@ -263,53 +274,50 @@
   <!-- ===================== 1. Find the bug ===================== -->
   <section id="bug">
     <div class="kicker">Demo 1</div>
-    <h2>Find the bug that tests miss.</h2>
-    <p class="lede">This small function averages the last <b>n</b> readings in a list. Try it with a few inputs, the way a developer would test it. Then ask the checker.</p>
+    <h2>Find the hidden bug.</h2>
+    <p class="lede">A fitness app shows your <b>average steps over the last few days</b>. You choose how many days. Try a few cases, like a tester would. Then let the computer check every case.</p>
 
     <div class="bug" id="bugRoot">
       <div class="card">
-<div class="code"><span class="c">// Average of the last n readings.</span>
-<span class="k">function</span> averageOfLast(readings, n)
-<span class="promise-line">  <span class="p">promise: 1 ≤ n ≤ length(readings)</span>
-</span>  sum = 0
-  <span class="k">for</span> i <span class="k">from</span> length(readings) − n <span class="k">to</span> length(readings) − 1
-    sum = sum + readings[i]
-  <span class="k">return</span> sum ÷ n</div>
+        <div class="app">
+          <div class="app-q">“Show my average for the last <b id="vN2">2</b> days”</div>
+          <div class="rule">Rule: you can only choose between 1 day and the number of days you have.</div>
+        </div>
 
-        <div class="label">Your test</div>
+        <div class="label">Try a case</div>
         <div class="steppers">
-          <div class="stepper"><span>List length</span><div class="ctl"><button type="button" data-k="len" data-d="-1" aria-label="Shorter list">−</button><b id="vLen">5</b><button type="button" data-k="len" data-d="1" aria-label="Longer list">+</button></div></div>
-          <div class="stepper"><span>n</span><div class="ctl"><button type="button" data-k="n" data-d="-1" aria-label="Smaller n">−</button><b id="vN">2</b><button type="button" data-k="n" data-d="1" aria-label="Larger n">+</button></div></div>
+          <div class="stepper"><span>Days you have</span><div class="ctl"><button type="button" data-k="len" data-d="-1" aria-label="Fewer days of data">−</button><b id="vLen">5</b><button type="button" data-k="len" data-d="1" aria-label="More days of data">+</button></div></div>
+          <div class="stepper"><span>Days to average</span><div class="ctl"><button type="button" data-k="n" data-d="-1" aria-label="Fewer days to average">−</button><b id="vN">2</b><button type="button" data-k="n" data-d="1" aria-label="More days to average">+</button></div></div>
         </div>
         <div class="mem" id="mem" aria-hidden="true"></div>
-        <div class="memcap"><span id="memL"></span><span>the list</span></div>
+        <div class="memcap"><span id="memL"></span><span>your steps, by day</span></div>
         <div class="outcome" id="outcome" aria-live="polite"></div>
         <div class="actions">
-          <button type="button" class="btn" id="runTest">Run this test</button>
-          <button type="button" class="btn" id="typical">Try 3 typical tests</button>
+          <button type="button" class="btn" id="runTest">Try it</button>
+          <button type="button" class="btn" id="typical">Try 3 normal cases</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="label" style="margin-top:0">Every input, for lists up to 10 readings</div>
+        <div class="label" style="margin-top:0">Every case, up to 10 days</div>
         <div class="gridwrap">
-          <div class="yaxis">n<br>↓</div>
-          <div class="cells" id="cells" role="img" aria-label="Grid of all combinations of list length and n"></div>
-          <div class="xaxis">list length →</div>
+          <div class="yaxis">days to <br>average <br>↓</div>
+          <div class="cells" id="cells" role="img" aria-label="Grid of every case"></div>
+          <div class="xaxis">days you have →</div>
         </div>
         <div class="keys">
-          <span><i></i>not tried</span><span><i class="k-t"></i>your test passed</span><span><i class="k-ok"></i>checker: works</span>
-          <span><i class="k-no"></i>breaks</span><span><i class="k-ruled"></i>ruled out by the promise</span>
+          <span><i></i>not tried</span><span><i class="k-t"></i>you tried it: works</span><span><i class="k-ok"></i>works</span>
+          <span><i class="k-no"></i>crashes</span><span><i class="k-ruled"></i>blocked by the rule</span>
         </div>
         <div class="actions">
-          <button type="button" class="btn primary" id="askChecker">Ask the checker</button>
-          <button type="button" class="btn" id="addPromise" disabled>Add the promise</button>
-          <button type="button" class="btn" id="resetBug">Reset</button>
+          <button type="button" class="btn primary" id="askChecker">Check every case</button>
+          <button type="button" class="btn" id="addPromise" disabled>Add the rule</button>
+          <button type="button" class="btn" id="resetBug">Start over</button>
         </div>
         <div class="verdict" id="verdict" aria-live="polite"></div>
       </div>
     </div>
-    <p class="fine">A toy to show the idea. This checker simply tries all 121 combinations on the grid. Rattle's checker <b>proves</b> the promise for every possible input, including lists with billions of readings that nobody could ever try, and it checks every piece of code that calls the function too.</p>
+    <p class="fine">This demo simply tries all 121 cases on the grid. Rattle's checker proves the rule holds for every possible case, even ones far too big to ever try.</p>
   </section>
 
   <!-- ===================== Why with AI ===================== -->
@@ -406,35 +414,30 @@
 const $ = (id) => document.getElementById(id);
 
 /* ======================= Demo 1: find the bug ======================= */
-const READINGS = [21, 19, 23, 22, 20, 24, 18, 22, 21, 23];
+const STEPS = [8, 6, 9, 7, 5, 10, 4, 8, 7, 9];   // thousands of steps per day
 const MAXV = 10;
 const bug = { len: 5, n: 2, tests: new Map(), checked: false, promised: false };
 const key = (len, n) => `${len},${n}`;
 
 function run(len, n) {
-  if (n > len) return { ok: false, why: 'out', msg: `Breaks: reads ${n - len} item${n - len > 1 ? 's' : ''} before the start of the list. In languages like C, that's how crashes and data leaks happen.` };
-  if (n === 0) return { ok: false, why: 'zero', msg: 'Breaks: divides by zero.' };
-  const xs = READINGS.slice(0, len).slice(len - n);
+  if (n > len) return { ok: false, msg: `Crash! It asked for ${n} days, but you only have ${len}. It tried to read days that don't exist.` };
+  if (n === 0) return { ok: false, msg: 'Crash! An average of zero days means dividing by zero.' };
+  const xs = STEPS.slice(0, len).slice(len - n);
   const avg = xs.reduce((a, b) => a + b, 0) / n;
-  return { ok: true, msg: `Works: returns ${Number.isInteger(avg) ? avg : avg.toFixed(2)}.` };
+  return { ok: true, msg: `Works: your average is ${Number.isInteger(avg) ? avg : avg.toFixed(1)}k steps a day.` };
 }
 const allowed = (len, n) => n >= 1 && n <= len;
 
 function drawMem() {
-  const { len, n } = bug;
-  const outside = Math.max(0, n - len), total = Math.max(len, n);
+  const { len, n } = bug, outside = Math.max(0, n - len);
   let html = '';
   for (let i = 0; i < outside; i++) html += `<div class="slot out">?</div>`;
-  for (let i = 0; i < len; i++) {
-    const inWin = i >= len - n;
-    html += `<div class="slot ${inWin ? 'win' : ''}">${READINGS[i]}</div>`;
-  }
-  if (total === 0) html = `<div class="slot" style="width:auto;padding:10px 12px">empty list</div>`;
+  for (let i = 0; i < len; i++) html += `<div class="slot ${i >= len - n ? 'win' : ''}">${STEPS[i]}k</div>`;
+  if (len === 0 && outside === 0) html = `<div class="slot" style="width:auto;padding:10px 12px">no data yet</div>`;
   $('mem').innerHTML = html;
-  $('memL').textContent = outside ? `${outside} outside the list` : n === 0 ? 'nothing selected' : `last ${n} highlighted`;
-  const r = run(len, n);
+  $('memL').textContent = outside ? `${outside} day${outside > 1 ? 's' : ''} that don't exist` : n === 0 ? 'no days chosen' : `last ${n} day${n > 1 ? 's' : ''} highlighted`;
   $('outcome').className = 'outcome';
-  $('outcome').textContent = `Length ${len}, n ${n}: press “Run this test” to try it.`;
+  $('outcome').textContent = 'Press “Try it” to see what the app does.';
 }
 
 function drawCells() {
@@ -443,13 +446,13 @@ function drawCells() {
   for (let n = 0; n <= MAXV; n++) {
     html += `<div class="h">${n}</div>`;
     for (let len = 0; len <= MAXV; len++) {
-      const k = key(len, n), t = bug.tests.get(k), r = run(len, n);
+      const t = bug.tests.get(key(len, n)), r = run(len, n);
       let cls = '';
       if (bug.promised && !allowed(len, n)) cls = 'ruled';
       else if (bug.checked) cls = r.ok ? 'c-ok' : 'c-no';
       else if (t) cls = t.ok ? 't-ok' : 't-no';
       if (len === bug.len && n === bug.n) cls += ' cur';
-      html += `<div class="cell ${cls}" data-len="${len}" data-n="${n}" title="length ${len}, n ${n}"></div>`;
+      html += `<div class="cell ${cls}" data-len="${len}" data-n="${n}" title="${len} days of data, average of ${n}"></div>`;
     }
   }
   $('cells').innerHTML = html;
@@ -462,20 +465,19 @@ function verdict() {
   for (let n = 0; n <= MAXV; n++) for (let len = 0; len <= MAXV; len++) { total++; if (!run(len, n).ok) bad++; }
   if (bug.promised) {
     v.className = 'verdict proved';
-    v.innerHTML = `<b class="hd">Proven: no allowed input can break it.</b> The promise rules out the ${bad} bad inputs, and the checker now holds every caller to it: code that might pass n = 0, or an n longer than the list, won't build. The bug can't reach users.`;
+    v.innerHTML = `<b class="hd">Now nothing can crash.</b> The rule blocks every bad case. And the computer checks every part of the app that uses this, so nothing can ever ask for an impossible number of days.`;
   } else if (bug.checked) {
-    const caught = tests.filter((t) => !t.ok).length;
     v.className = 'verdict alarm';
-    v.innerHTML = `<b class="hd">The checker found ${bad} inputs out of ${total} that break it.</b> Your ${tests.length} test${tests.length === 1 ? '' : 's'} caught ${caught}. Any n larger than the list reads memory outside it, and n = 0 divides by zero. Heartbleed (2014) and the 2024 CrowdStrike outage both came from reading memory outside a buffer. Now press <b>Add the promise</b>.`;
+    v.innerHTML = `<b class="hd">${bad} of the ${total} cases crash.</b> Your ${tests.length} tr${tests.length === 1 ? 'y' : 'ies'} found ${fails}. The app crashes when you ask for more days than you have, or for zero days. A mistake like this, reading data that isn't there, caused the 2024 CrowdStrike outage that crashed millions of computers. Now press <b>Add the rule</b>.`;
   } else if (tests.length === 0) {
     v.className = 'verdict';
-    v.innerHTML = 'Pick a list length and n, then press <b>Run this test</b>. Or press <b>Try 3 typical tests</b>.';
+    v.innerHTML = 'Choose some numbers and press <b>Try it</b>. Or press <b>Try 3 normal cases</b>.';
   } else if (fails === 0) {
     v.className = 'verdict';
-    v.innerHTML = `<b>All ${tests.length} of your tests pass.</b> Looks ready to ship, right? Press <b>Ask the checker</b>.`;
+    v.innerHTML = `<b>Everything you tried works.</b> Ready to ship? Press <b>Check every case</b>.`;
   } else {
     v.className = 'verdict alarm';
-    v.innerHTML = `<b class="hd">You found a bug!</b> Most people don't, because the bad inputs look unusual. How many more are there? Press <b>Ask the checker</b>.`;
+    v.innerHTML = `<b class="hd">You found a crash!</b> Most testers don't. How many more are there? Press <b>Check every case</b>.`;
   }
   $('addPromise').disabled = !bug.checked || bug.promised;
   $('bugRoot').classList.toggle('promised', bug.promised);
@@ -485,15 +487,12 @@ function addTest(len, n) {
   const r = run(len, n);
   bug.tests.set(key(len, n), r);
   const o = $('outcome');
+  if (bug.promised && !allowed(len, n)) { o.className = 'outcome ok'; o.textContent = 'Blocked by the rule, so this can never happen.'; return; }
   o.className = `outcome ${r.ok ? 'ok' : 'no'}`;
-  o.textContent = `Length ${len}, n ${n}: ${r.msg}`;
-  if (bug.promised && !allowed(len, n)) {
-    o.className = 'outcome ok';
-    o.textContent = `Length ${len}, n ${n}: rejected before it runs. The checker won't build a call that breaks the promise.`;
-  }
+  o.textContent = r.msg;
 }
 
-function refresh() { $('vLen').textContent = bug.len; $('vN').textContent = bug.n; drawMem(); drawCells(); verdict(); }
+function refresh() { $('vLen').textContent = bug.len; $('vN').textContent = bug.n; $('vN2').textContent = bug.n; drawMem(); drawCells(); verdict(); }
 
 document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.k;
@@ -508,16 +507,15 @@ $('cells').addEventListener('click', (e) => {
 });
 $('runTest').onclick = () => { addTest(bug.len, bug.n); drawCells(); verdict(); };
 $('typical').onclick = () => {
-  for (const [len, n] of [[5, 2], [10, 3], [4, 4]]) addTest(len, n);
-  bug.len = 4; bug.n = 4;
-  $('vLen').textContent = bug.len; $('vN').textContent = bug.n; drawMem();
+  for (const [len, n] of [[7, 3], [10, 7], [5, 5]]) addTest(len, n);
+  bug.len = 5; bug.n = 5;
+  $('vLen').textContent = 5; $('vN').textContent = 5; $('vN2').textContent = 5; drawMem();
   $('outcome').className = 'outcome ok';
-  $('outcome').textContent = 'Lengths 5, 10 and 4 with n = 2, 3 and 4: all three work.';
+  $('outcome').textContent = 'All 3 normal cases work.';
   drawCells(); verdict();
 };
 $('askChecker').onclick = () => {
   bug.checked = true;
-  // Reveal the grid in a diagonal wave.
   drawCells();
   const cells = [...$('cells').querySelectorAll('.cell')];
   cells.forEach((c) => { c.style.opacity = 0; });
