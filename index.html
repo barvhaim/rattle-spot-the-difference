@@ -64,6 +64,20 @@
   .jump a { text-decoration: none; color: var(--ink); border: 1px solid var(--rule); background: var(--surface); padding: 10px 14px; border-radius: 12px; font-weight: 600; }
   .jump a span { color: var(--accent); margin-right: 8px; }
 
+  /* ---------- What's a proof ---------- */
+  .wp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
+  .wp .card { padding: 22px; }
+  .wp h3 { font-size: 22px; }
+  .wp .math { margin-top: 14px; font: 500 19px/1.9 var(--mono); color: var(--ink); }
+  .wp .math .ok { color: var(--good); }
+  .wp .math .hl { color: var(--accent); font-weight: 700; }
+  .wp .sum { margin: 14px 0 0; font-weight: 600; color: var(--ink-2); }
+  .wp .proof { border-color: var(--accent-line); background: linear-gradient(180deg, var(--accent-soft), transparent 80%), var(--surface); }
+  .wp .proof h3, .wp .proof .sum { color: var(--accent); }
+  .wp-line { margin-top: 16px; font-size: 18px; color: var(--ink-2); }
+  .wp-line b { color: var(--ink); }
+  @media (max-width: 820px) { .wp { grid-template-columns: 1fr; } .wp .math { font-size: 17px; } }
+
   /* ---------- Find the bug ---------- */
   .bug { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-top: 24px; }
   .bug > .card { padding: 22px; min-width: 0; }
@@ -211,6 +225,26 @@
   <h1>Tests check some cases. A proof checks all of them.</h1>
   <p class="lede"><b>Rattle</b> is early research from Anthropic: a programming language where code comes with a <b>mathematical proof</b>, and a computer checks the proof before the program can run. Two hands-on demos show what that buys you.</p>
   <nav class="jump"><a href="#bug"><span>1</span>Find the bug tests miss</a><a href="#spot"><span>2</span>Does a proof cost quality or speed?</a></nav>
+
+  <!-- ===================== What's a proof ===================== -->
+  <section id="what" style="margin-top:56px">
+    <div class="kicker">First, what's a proof?</div>
+    <h2>A test checks one case. A proof checks every case at once.</h2>
+    <p class="lede">Example: is even + even always even?</p>
+    <div class="wp">
+      <div class="card">
+        <h3>Testing</h3>
+        <div class="math">2 + 4 = 6 <span class="ok">✓</span><br>8 + 10 = 18 <span class="ok">✓</span><br>100 + 2 = 102 <span class="ok">✓</span></div>
+        <p class="sum">3 cases checked. Infinitely many left.</p>
+      </div>
+      <div class="card proof">
+        <h3>Proof</h3>
+        <div class="math">Even numbers are <span class="hl">2×a</span> and <span class="hl">2×b</span><br>2×a + 2×b = <span class="hl">2×(a+b)</span><br>2×anything is even <span class="ok">✓</span></div>
+        <p class="sum">Every case checked. No exceptions.</p>
+      </div>
+    </div>
+    <p class="wp-line">Code works the same way. <b>In Rattle, you write a proof that your code works, and a computer checks every step.</b> If any step is wrong, the program isn't built.</p>
+  </section>
 
   <!-- ===================== 1. Find the bug ===================== -->
   <section id="bug">
